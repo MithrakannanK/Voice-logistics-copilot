@@ -1,0 +1,36 @@
+name: delivery_pilot_ai
+description: "AI-Powered Voice Copilot for Delivery Personnel"
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.2.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  
+  # Core dependencies
+  http: ^1.2.0
+  provider: ^6.1.1
+  
+  # Voice and TTS
+  speech_to_text: ^6.5.1
+  flutter_tts: ^3.8.3
+  
+  # Location and Maps
+  google_maps_flutter: ^2.5.3
+  geolocator: ^10.1.0
+  
+  # UI
+  lottie: ^3.1.0
+  cupertino_icons: ^1.0.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+
+flutter:
+  uses-material-design: true
