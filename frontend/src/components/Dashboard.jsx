@@ -3,7 +3,7 @@ import {
   PackageCheck, 
   Clock, 
   AlertCircle, 
-  DollarSign, 
+  IndianRupee, 
   BatteryCharging, 
   CloudSun, 
   Navigation, 
@@ -42,9 +42,9 @@ export default function Dashboard({ setActiveTab }) {
       {/* Top Banner */}
       <div className="top-bar">
         <div>
-          <h1 className="headline-lg">Driver Command Center</h1>
+          <h1 className="headline-lg">Driver Command Center (டிரைவர் மையம்)</h1>
           <p className="body-lg" style={{ marginTop: '4px' }}>
-            Voice-First Agentic Logistics · Real-Time Autonomous Workflow Orchestration
+            Voice-First Agentic Logistics · Multilingual Indian Delivery Copilot · Real-Time Orchestration
           </p>
         </div>
 
@@ -55,16 +55,16 @@ export default function Dashboard({ setActiveTab }) {
           style={{ padding: '14px 28px', fontSize: '15px' }}
         >
           <Mic size={22} />
-          <span>Launch AI Copilot</span>
+          <span>Launch AI Copilot (குரல் உதவியாளர்)</span>
         </button>
       </div>
 
-      {/* KPI Stats Grid */}
+      {/* KPI Stats Grid with INR ₹ */}
       <div className="stats-grid">
         <div className="copilot-card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
-              Completed Drops
+              Completed Drops (முடிந்தவை)
             </span>
             <div style={{ padding: '8px', borderRadius: '10px', background: 'rgba(16, 185, 129, 0.1)', color: 'var(--status-delivered)' }}>
               <PackageCheck size={20} />
@@ -80,7 +80,7 @@ export default function Dashboard({ setActiveTab }) {
         <div className="copilot-card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
-              Pending Deliveries
+              Pending Deliveries (மீதம் உள்ளவை)
             </span>
             <div style={{ padding: '8px', borderRadius: '10px', background: 'rgba(245, 158, 11, 0.1)', color: 'var(--status-pending)' }}>
               <Clock size={20} />
@@ -88,14 +88,14 @@ export default function Dashboard({ setActiveTab }) {
           </div>
           <div className="stat-num" style={{ color: 'var(--status-pending)' }}>{stats?.pending ?? 4}</div>
           <div style={{ marginTop: '10px', fontSize: '13px', color: 'var(--text-secondary)' }}>
-            {stats?.total_assigned ?? 6} total route stops
+            {stats?.total_assigned ?? 6} total assigned stops
           </div>
         </div>
 
         <div className="copilot-card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
-              Failed / Retried
+              Failed / Retried (மறுமுயற்சி)
             </span>
             <div style={{ padding: '8px', borderRadius: '10px', background: 'rgba(239, 68, 68, 0.1)', color: 'var(--status-failed)' }}>
               <AlertCircle size={20} />
@@ -103,24 +103,24 @@ export default function Dashboard({ setActiveTab }) {
           </div>
           <div className="stat-num" style={{ color: 'var(--status-failed)' }}>{stats?.failed ?? 1}</div>
           <div style={{ marginTop: '10px', fontSize: '13px', color: 'var(--text-secondary)' }}>
-            Automated rescheduling active
+            Auto-rescheduling to evening slot
           </div>
         </div>
 
         <div className="copilot-card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
-              Today's Earnings
+              Today's Earnings (இன்றைய வருமானம்)
             </span>
             <div style={{ padding: '8px', borderRadius: '10px', background: 'rgba(0, 240, 255, 0.1)', color: 'var(--accent-cyan)' }}>
-              <DollarSign size={20} />
+              <IndianRupee size={20} />
             </div>
           </div>
           <div className="stat-num" style={{ color: 'var(--accent-cyan)' }}>
-            ${stats?.todays_earnings ? stats.todays_earnings.toFixed(2) : '18.50'}
+            ₹{stats?.todays_earnings ? stats.todays_earnings.toFixed(2) : '130.00'}
           </div>
           <div style={{ marginTop: '10px', fontSize: '13px', color: 'var(--text-secondary)' }}>
-            Base rate + speed efficiency bonus
+            ₹65 per drop rate + peak incentive
           </div>
         </div>
       </div>
@@ -131,7 +131,7 @@ export default function Dashboard({ setActiveTab }) {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px' }}>
             <div>
               <span className="status-pill pill-in-transit">
-                <Navigation size={12} /> Active Stop in Route
+                <Navigation size={12} /> Active Stop in Route (அடுத்த டெலிவரி)
               </span>
               <h2 style={{ fontSize: '24px', fontWeight: 700, marginTop: '12px', color: '#FFF' }}>
                 {activeOrder ? activeOrder.customer_name : 'No Pending Orders'}
@@ -218,7 +218,7 @@ export default function Dashboard({ setActiveTab }) {
                   </div>
                   <div>
                     <div style={{ fontSize: '14px', fontWeight: 600, color: '#FFF' }}>EV Battery Pack</div>
-                    <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Estimated range: 185 miles</div>
+                    <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Estimated range: 185 km</div>
                   </div>
                 </div>
                 <div style={{ fontSize: '20px', fontWeight: 700, color: 'var(--status-delivered)' }}>
@@ -233,7 +233,7 @@ export default function Dashboard({ setActiveTab }) {
                   </div>
                   <div>
                     <div style={{ fontSize: '14px', fontWeight: 600, color: '#FFF' }}>Weather &amp; Traffic</div>
-                    <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>{stats?.weather || 'Clear, 22°C'}</div>
+                    <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>{stats?.weather || 'Clear, 28°C'}</div>
                   </div>
                 </div>
                 <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--status-delivered)' }}>Optimal</div>
@@ -244,10 +244,10 @@ export default function Dashboard({ setActiveTab }) {
           <div className="copilot-card" style={{ background: 'linear-gradient(135deg, rgba(0, 102, 255, 0.1), rgba(0, 240, 255, 0.05))' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <Sparkles size={20} color="var(--accent-cyan)" />
-              <h4 style={{ fontSize: '15px', fontWeight: 700, color: '#FFF' }}>Autonomous Route Engine</h4>
+              <h4 style={{ fontSize: '15px', fontWeight: 700, color: '#FFF' }}>Multilingual Voice Pipeline</h4>
             </div>
             <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '8px', lineHeight: '20px' }}>
-              LangGraph Multi-Agent system continually evaluates traffic friction, gate access requirements, and recipient availability.
+              Real-time conversational processing for தமிழ், हिन्दी, తెలుగు, മലയാളം &amp; English with Indian Rupee (₹) payout calculations.
             </p>
           </div>
         </div>

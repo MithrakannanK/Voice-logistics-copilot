@@ -1,7 +1,5 @@
 from fastapi import APIRouter
 from app.repositories.order_repo import order_repo
-from app.db.session import SessionLocal
-from app.models.orm_models import OrderModel, DeliveryLogModel
 
 router = APIRouter()
 
@@ -17,11 +15,11 @@ async def get_performance_analytics():
 
     # Failure breakdown
     failure_reasons = [
-        {"reason": "Access code invalid / Gated security denial", "count": 1, "percentage": "50%"},
-        {"reason": "Customer phone disconnected / Unanswered call", "count": 1, "percentage": "50%"},
+        {"reason": "Gate security entry denied / Code invalid", "count": 1, "percentage": "50%"},
+        {"reason": "Customer phone unanswered", "count": 1, "percentage": "50%"},
     ]
 
-    # Weekly stats
+    # Weekly stats with Indian Rupees (₹)
     weekly_breakdown = [
         {"day": "Mon", "completed": 28, "failed": 1, "efficiency": "96%"},
         {"day": "Tue", "completed": 34, "failed": 2, "efficiency": "94%"},
@@ -29,7 +27,7 @@ async def get_performance_analytics():
         {"day": "Thu", "completed": 29, "failed": 1, "efficiency": "97%"},
         {"day": "Fri", "completed": 38, "failed": 2, "efficiency": "95%"},
         {"day": "Sat", "completed": 42, "failed": 1, "efficiency": "98%"},
-        {"day": "Sun (Today)", "completed": completed, "failed": failed, "efficiency": f"{int(success_rate)}%"}
+        {"day": "Today", "completed": completed, "failed": failed, "efficiency": f"{int(success_rate)}%"}
     ]
 
     return {
@@ -41,8 +39,10 @@ async def get_performance_analytics():
             "success_rate": f"{success_rate}%",
             "avg_delivery_time_mins": 14.2,
             "route_efficiency_score": "94.8 / 100",
-            "total_earnings": f"${completed * 18.50:.2f}",
-            "miles_driven": 38.6
+            "total_earnings": f"₹{completed * 65.0:.2f}",
+            "currency": "INR",
+            "currency_symbol": "₹",
+            "km_driven": 42.6
         },
         "failure_reasons": failure_reasons,
         "weekly_breakdown": weekly_breakdown,

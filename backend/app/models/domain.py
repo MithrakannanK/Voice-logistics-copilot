@@ -22,7 +22,7 @@ class Order(BaseModel):
     status: OrderStatus
     items: List[str]
     eta: Optional[str] = "15 mins"
-    time_window: Optional[str] = "09:00 - 11:00"
+    time_window: Optional[str] = "09:30 - 11:00"
     delivery_notes: Optional[str] = None
     gate_code: Optional[str] = None
     is_fragile: bool = False
@@ -30,6 +30,7 @@ class Order(BaseModel):
     proof_of_delivery: Optional[str] = None
     delivered_at: Optional[datetime] = None
     sequence_order: int = 1
+    payout_inr: float = 65.0 # Indian Rupees payout per drop
 
     class Config:
         from_attributes = True
@@ -53,7 +54,9 @@ class DashboardStats(BaseModel):
     completed: int
     pending: int
     failed: int
-    todays_earnings: float
+    todays_earnings: float # In Indian Rupees (INR ₹)
+    currency: str = "INR"
+    currency_symbol: str = "₹"
     vehicle_battery: str
     current_speed: float
     weather: str
@@ -65,10 +68,13 @@ class VoiceCommandRequest(BaseModel):
     driver_speed: float = 0.0
     current_lat: Optional[float] = None
     current_lng: Optional[float] = None
+    language: Optional[str] = "en-IN" # en-IN, ta-IN, hi-IN, te-IN, ml-IN
 
 class VoiceCommandResponse(BaseModel):
     reply_text: str
     action_type: str # NAVIGATE, START_NAV, CALL, UPDATE_SUCCESS, SAFETY_LOCK, SCAN_READY, RAG_INFO, INFO, ERROR
+    language: str = "en-IN"
+    currency: str = "INR"
     data: Optional[Dict[str, Any]] = None
     audio_url: Optional[str] = None
 

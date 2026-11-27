@@ -33,8 +33,8 @@ export default function AnalyticsScreen() {
     success_rate: '94.8%',
     avg_delivery_time_mins: 14.2,
     route_efficiency_score: '96.2 / 100',
-    total_earnings: '$37.00',
-    miles_driven: 24.5
+    total_earnings: '₹130.00',
+    km_driven: 39.4
   };
 
   const weeklyData = analytics?.weekly_breakdown || [

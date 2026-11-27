@@ -6,32 +6,89 @@ import {
   Volume2, 
   VolumeX, 
   Sparkles,
-  ShieldAlert
+  ShieldAlert,
+  Globe
 } from 'lucide-react';
 
 const API_BASE = 'http://127.0.0.1:8000/api/v1';
 
-const QUICK_COMMANDS = [
-  "Hey Copilot, start my deliveries.",
-  "Show my next delivery.",
-  "Where is my next customer?",
-  "Navigate to this location.",
-  "There is heavy traffic. Change my route.",
-  "Call the customer.",
-  "The customer is not answering.",
-  "I have reached the destination.",
-  "Order delivered successfully.",
-  "Scan this parcel.",
-  "What is the gate code?",
-  "How many deliveries left?"
+// Supported Indic Languages
+const LANGUAGES = [
+  { code: 'en-IN', label: 'English (India)', flag: '🇮🇳' },
+  { code: 'ta-IN', label: 'தமிழ் (Tamil)', flag: '🇮🇳' },
+  { code: 'hi-IN', label: 'हिन्दी (Hindi)', flag: '🇮🇳' },
+  { code: 'te-IN', label: 'తెలుగు (Telugu)', flag: '🇮🇳' },
+  { code: 'ml-IN', label: 'മലയാളം (Malayalam)', flag: '🇮🇳' }
 ];
 
+const MULTILINGUAL_COMMANDS = {
+  'en-IN': [
+    "Hey Copilot, start my deliveries.",
+    "Show my next delivery.",
+    "Where is my next customer?",
+    "Navigate to this location.",
+    "There is heavy traffic. Change my route.",
+    "Call the customer.",
+    "The customer is not answering.",
+    "Order delivered successfully.",
+    "Scan this parcel.",
+    "What is my total earnings today in rupees?"
+  ],
+  'ta-IN': [
+    "அடுத்த டெலிவரி காட்டு",
+    "கஸ்டமருக்கு கால் பண்ணு",
+    "டெலிவரி முடிஞ்சுது",
+    "இன்றைய வருமானம் எவ்வளவு ரூபாய்?",
+    "ட்ராபிக் அதிகமா இருக்கு, வேற வழி காட்டு",
+    "பார்சல் ஸ்கேன் பண்ணு",
+    "கஸ்டமர் போன் எடுக்கல",
+    "கேட் கோடு என்ன?"
+  ],
+  'hi-IN': [
+    "अगली डिलीवरी दिखाओ",
+    "कस्टमर को कॉल करो",
+    "डिलीवरी पूरी हो गई",
+    "आज की कुल कमाई कितने रुपये है?",
+    "भारी ट्रैफिक है, दूसरा रास्ता बताओ",
+    "पार्सल स्कैन करो",
+    "कस्टमर फोन नहीं उठा रहा",
+    "गेट कोड क्या है?"
+  ],
+  'te-IN': [
+    "తదుపరి డెలివరీ చూపించు",
+    "కస్టమర్‌కు కాల్ చేయి",
+    "డెలివరీ పూర్తయింది",
+    "ఈరోజు సంపాదన ఎన్ని రూపాయలు?",
+    "ట్రాఫిక్ ఎక్కువగా ఉంది, వేరే దారి చూడు",
+    "పార్సిల్ స్కాన్ చేయి",
+    "కస్టమర్ ఫోన్ ఎత్తడం లేదు"
+  ],
+  'ml-IN': [
+    "അടുത്ത ഡെലിവറി കാണിക്കൂ",
+    "കസ്റ്റമറെ വിളിക്കൂ",
+    "ഡെലിവറി കഴിഞ്ഞു",
+    "ഇന്നത്തെ വരുമാനം എത്ര രൂപയാണ്?",
+    "വലിയ ട്രാഫിക് ആണ്, മറ്റൊരു വഴി കാണിക്കൂ",
+    "പാഴ്സൽ സ്കാൻ ചെയ്യൂ",
+    "കസ്റ്റമർ ഫോൺ എടുക്കുന്നില്ല"
+  ]
+};
+
+const WELCOME_MESSAGES = {
+  'en-IN': 'Delivery Copilot is online. Speak your command naturally in English, Tamil, Hindi, Telugu, or Malayalam.',
+  'ta-IN': 'வணக்கம்! டெலிவரி கோபைலட் தயார். உங்கள் கட்டளையை தமிழில் பேசுங்கள் (எ.கா: அடுத்த டெலிவரி காட்டு, கால் பண்ணு, வருமானம் எவ்வளவு).',
+  'hi-IN': 'नमस्ते! डिलीवरी कोपायलट तैयार है. हिंदी में बोलें (जैसे: अगली डिलीवरी दिखाओ, कॉल करो, आज की कमाई कितनी है).',
+  'te-IN': 'నమస్కారం! డెలివరీ కోపైలట్ సిద్ధంగా ఉంది. తెలుగులో మాట్లాడండి (ఉదా: తదుపరి డెలివరీ, కాల్ చేయి, ఈరోజు సంపాదన).',
+  'ml-IN': 'നമസ്കാരം! ഡെലിവറി കോപൈലറ്റ് റെഡിയാണ്. മലയാളത്തിൽ സംസാരിക്കൂ (ഉദാ: അടുത്ത ഡെലിവറി, കസ്റ്റമറെ വിളിക്കൂ, ഇന്നത്തെ വരുമാനം).'
+};
+
 export default function VoiceAssistant({ currentSpeed = 0, onNavigate, onScan }) {
+  const [selectedLanguage, setSelectedLanguage] = useState('ta-IN'); // Default to Tamil as requested
   const [messages, setMessages] = useState([
     {
       id: 'welcome',
       sender: 'assistant',
-      text: 'Delivery Copilot is online. Speak your command naturally, or select a prompt below.',
+      text: WELCOME_MESSAGES['ta-IN'],
       actionType: 'INFO',
       timestamp: '09:30'
     }
@@ -47,6 +104,21 @@ export default function VoiceAssistant({ currentSpeed = 0, onNavigate, onScan })
   const recognitionRef = useRef(null);
   const SpeechRecognition = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
 
+  // Update welcome message on language switch
+  const handleLanguageChange = (langCode) => {
+    setSelectedLanguage(langCode);
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `${Date.now()}-lang`,
+        sender: 'assistant',
+        text: WELCOME_MESSAGES[langCode] || WELCOME_MESSAGES['en-IN'],
+        actionType: 'INFO',
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      }
+    ]);
+  };
+
   useEffect(() => {
     return () => {
       recognitionRef.current?.stop();
@@ -56,12 +128,23 @@ export default function VoiceAssistant({ currentSpeed = 0, onNavigate, onScan })
     };
   }, []);
 
-  const speakText = (text) => {
+  const speakText = (text, langCode) => {
     if (!ttsEnabled || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     window.speechSynthesis.cancel();
+
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.rate = 1.05;
+    utterance.lang = langCode || selectedLanguage;
+    utterance.rate = 1.0;
     utterance.pitch = 1.0;
+
+    // Attempt to pick a matching Indic voice if available
+    const voices = window.speechSynthesis.getVoices();
+    const targetLang = (langCode || selectedLanguage).split('-')[0];
+    const matchedVoice = voices.find(v => v.lang.startsWith(targetLang) || v.lang.includes(targetLang));
+    if (matchedVoice) {
+      utterance.voice = matchedVoice;
+    }
+
     utterance.onstart = () => setIsSpeaking(true);
     utterance.onend = () => setIsSpeaking(false);
     utterance.onerror = () => setIsSpeaking(false);
@@ -89,14 +172,16 @@ export default function VoiceAssistant({ currentSpeed = 0, onNavigate, onScan })
         body: JSON.stringify({
           transcription: query,
           driver_id: 'DRV-001',
-          driver_speed: simulatedSpeed
+          driver_speed: simulatedSpeed,
+          language: selectedLanguage
         })
       });
 
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
       const data = await res.json();
-      const reply = data.reply_text || 'Acknowledged.';
+      const reply = data.reply_text || 'சரிங்க.';
+      const resLang = data.language || selectedLanguage;
 
       setMessages((prev) => [
         ...prev,
@@ -111,9 +196,8 @@ export default function VoiceAssistant({ currentSpeed = 0, onNavigate, onScan })
         }
       ]);
 
-      speakText(reply);
+      speakText(reply, resLang);
 
-      // Trigger automatic UI switches if requested
       if (data.action_type === 'START_NAV' && onNavigate) {
         setTimeout(() => onNavigate(), 1200);
       } else if (data.action_type === 'SCAN_READY' && onScan) {
@@ -125,7 +209,7 @@ export default function VoiceAssistant({ currentSpeed = 0, onNavigate, onScan })
         {
           id: `${Date.now()}-err`,
           sender: 'assistant',
-          text: `Service unreachable (${err.message}). Check backend connectivity.`,
+          text: `Backend connection error: ${err.message}`,
           actionType: 'ERROR',
           timestamp: nowTime
         }
@@ -137,7 +221,7 @@ export default function VoiceAssistant({ currentSpeed = 0, onNavigate, onScan })
 
   const toggleListening = () => {
     if (!SpeechRecognition) {
-      setErrorNotice('SpeechRecognition is unsupported in this browser environment. Use text or quick commands.');
+      setErrorNotice('Web speech recognition is not supported in this browser. Please use text input or quick prompt chips.');
       return;
     }
 
@@ -149,7 +233,7 @@ export default function VoiceAssistant({ currentSpeed = 0, onNavigate, onScan })
 
     setErrorNotice('');
     const recognition = new SpeechRecognition();
-    recognition.lang = 'en-US';
+    recognition.lang = selectedLanguage; // Set to ta-IN, hi-IN, te-IN, ml-IN, or en-IN
     recognition.interimResults = true;
     recognition.continuous = false;
 
@@ -183,17 +267,21 @@ export default function VoiceAssistant({ currentSpeed = 0, onNavigate, onScan })
   };
 
   const isSpeedLocked = simulatedSpeed > 20.0;
+  const currentCommands = MULTILINGUAL_COMMANDS[selectedLanguage] || MULTILINGUAL_COMMANDS['en-IN'];
 
   return (
     <div className="main-content animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      {/* Top Controls */}
+      
+      {/* Top Controls & Language Selector */}
       <div className="top-bar">
         <div>
-          <h1 className="headline-lg">AI Voice Copilot</h1>
-          <p className="body-lg">Hands-Free Conversational Delivery Assistant</p>
+          <h1 className="headline-lg">AI Voice Copilot (பலமொழி ஆதரவு)</h1>
+          <p className="body-lg">
+            Hands-Free Indian Multilingual Delivery Assistant · தமிழ் · हिन्दी · తెలుగు · മലയാളം · English
+          </p>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
           {/* Speed Simulation Controller for Testing Safety Lock */}
           <div style={{
             display: 'flex',
@@ -224,8 +312,54 @@ export default function VoiceAssistant({ currentSpeed = 0, onNavigate, onScan })
             style={{ padding: '8px 16px' }}
           >
             {ttsEnabled ? <Volume2 size={18} color="var(--accent-cyan)" /> : <VolumeX size={18} color="var(--text-muted)" />}
-            <span style={{ fontSize: '13px' }}>{ttsEnabled ? 'Speech Out' : 'Muted'}</span>
+            <span style={{ fontSize: '13px' }}>{ttsEnabled ? 'Voice Reply On' : 'Muted'}</span>
           </button>
+        </div>
+      </div>
+
+      {/* Language Selector Bar */}
+      <div style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: '10px',
+        background: 'var(--bg-card)',
+        padding: '10px 18px',
+        borderRadius: 'var(--radius-md)',
+        border: '1px solid var(--border-subtle)',
+        flexWrap: 'wrap'
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--accent-cyan)', fontSize: '13px', fontWeight: 700, marginRight: '8px' }}>
+          <Globe size={18} />
+          <span>Speech Language (மொழி):</span>
+        </div>
+
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          {LANGUAGES.map((lang) => {
+            const isSelected = selectedLanguage === lang.code;
+            return (
+              <button
+                key={lang.code}
+                onClick={() => handleLanguageChange(lang.code)}
+                style={{
+                  padding: '6px 14px',
+                  borderRadius: 'var(--radius-full)',
+                  border: isSelected ? '1px solid var(--accent-cyan)' : '1px solid var(--border-subtle)',
+                  background: isSelected ? 'rgba(0, 240, 255, 0.15)' : 'var(--bg-surface)',
+                  color: isSelected ? 'var(--accent-cyan)' : 'var(--text-secondary)',
+                  fontSize: '12px',
+                  fontWeight: isSelected ? 700 : 500,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  transition: 'var(--transition-smooth)'
+                }}
+              >
+                <span>{lang.flag}</span>
+                <span>{lang.label}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -245,14 +379,14 @@ export default function VoiceAssistant({ currentSpeed = 0, onNavigate, onScan })
           <div>
             <div style={{ fontWeight: 700, fontSize: '14px' }}>SAFETY LOCKOUT ACTIVE (Speed &gt; 20 km/h)</div>
             <div style={{ fontSize: '12px', opacity: 0.9 }}>
-              Manual mobile screen interaction is disabled while vehicle is moving. Use voice commands only!
+              Manual mobile screen interaction is disabled while vehicle is moving. Speak hands-free in your chosen language!
             </div>
           </div>
         </div>
       )}
 
       {/* Main Grid: Visualizer & Chat */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(320px, 400px) 1fr', gap: '24px', flex: 1, minHeight: 0 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(320px, 420px) 1fr', gap: '24px', flex: 1, minHeight: 0 }}>
         
         {/* Left Side: Animated Voice Orb & States */}
         <div className="copilot-card copilot-card-highlight" style={{
@@ -261,15 +395,15 @@ export default function VoiceAssistant({ currentSpeed = 0, onNavigate, onScan })
           alignItems: 'center',
           justifyContent: 'center',
           textAlign: 'center',
-          gap: '24px'
+          gap: '20px'
         }}>
           {/* Animated Central Orb */}
           <div style={{ position: 'relative' }}>
             <button
               onClick={toggleListening}
               style={{
-                width: '130px',
-                height: '130px',
+                width: '126px',
+                height: '126px',
                 borderRadius: '50%',
                 border: 'none',
                 cursor: 'pointer',
@@ -292,22 +426,22 @@ export default function VoiceAssistant({ currentSpeed = 0, onNavigate, onScan })
                 transition: 'var(--transition-smooth)'
               }}
             >
-              {isListening ? <MicOff size={52} /> : <Mic size={52} />}
+              {isListening ? <MicOff size={50} /> : <Mic size={50} />}
             </button>
           </div>
 
           <div>
             <h2 style={{ fontSize: '20px', fontWeight: 700, color: '#FFF' }}>
-              {isListening ? 'Listening to Driver...' : isProcessing ? 'AI Agent Reasoning...' : isSpeaking ? 'Copilot Speaking...' : 'Tap Mic & Speak'}
+              {isListening ? 'Listening (கேட்கிறது)...' : isProcessing ? 'AI Agent Processing...' : isSpeaking ? 'Copilot Speaking...' : 'Tap Mic & Speak'}
             </h2>
-            <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '6px' }}>
-              LangGraph Multi-Agent Orchestration · RAG Policy Search
+            <p style={{ fontSize: '13px', color: 'var(--accent-cyan)', marginTop: '4px' }}>
+              Active Locale: {LANGUAGES.find(l => l.code === selectedLanguage)?.label} · INR (₹)
             </p>
           </div>
 
           {/* Audio Visualizer Waves */}
           {isListening && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', height: '40px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', height: '36px' }}>
               <div className="wave-bar" style={{ animationDelay: '0.1s' }} />
               <div className="wave-bar" style={{ animationDelay: '0.3s' }} />
               <div className="wave-bar" style={{ animationDelay: '0.5s' }} />
@@ -316,13 +450,13 @@ export default function VoiceAssistant({ currentSpeed = 0, onNavigate, onScan })
             </div>
           )}
 
-          {/* Quick Command Prompt Chips */}
+          {/* Quick Command Prompt Chips in Selected Indic Language */}
           <div style={{ width: '100%', textAlign: 'left' }}>
             <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-              Sample Voice Queries
+              Sample Voice Queries ({LANGUAGES.find(l => l.code === selectedLanguage)?.label})
             </span>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '10px' }}>
-              {QUICK_COMMANDS.slice(0, 6).map((cmd) => (
+              {currentCommands.slice(0, 6).map((cmd) => (
                 <button
                   key={cmd}
                   onClick={() => sendVoiceCommand(cmd)}
@@ -388,7 +522,7 @@ export default function VoiceAssistant({ currentSpeed = 0, onNavigate, onScan })
                     {!isUser && m.actionType && m.actionType !== 'INFO' && (
                       <div style={{ marginTop: '10px' }}>
                         <span className="status-pill pill-delivered" style={{ fontSize: '11px', textTransform: 'none' }}>
-                          <Sparkles size={12} /> Action: {m.actionType}
+                          <Sparkles size={12} /> Action: {m.actionType} · ₹ INR
                         </span>
                       </div>
                     )}
@@ -416,7 +550,13 @@ export default function VoiceAssistant({ currentSpeed = 0, onNavigate, onScan })
                 type="text"
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
-                placeholder={isSpeedLocked ? "Screen locked while driving - Use voice mic!" : "Type a delivery voice command (e.g. Next delivery)..."}
+                placeholder={
+                  selectedLanguage === 'ta-IN' ? "தமிழில் தட்டச்சு செய்யவும் (எ.கா: அடுத்த டெலிவரி, இன்றைய வருமானம்)..." :
+                  selectedLanguage === 'hi-IN' ? "हिंदी में लिखें (जैसे: अगली डिलीवरी, आज की कमाई)..." :
+                  selectedLanguage === 'te-IN' ? "తెలుగులో రాయండి (ఉదా: తదుపరి డెలివరీ, ఈరోజు సంపాదన)..." :
+                  selectedLanguage === 'ml-IN' ? "മലയാളത്തിൽ ടൈപ്പ് ചെയ്യുക (ഉദാ: അടുത്ത ഡെലിവറി, ഇന്നത്തെ വരുമാനം)..." :
+                  "Type a delivery voice command (e.g. Next delivery, today's earnings)..."
+                }
                 disabled={isSpeedLocked || isProcessing}
                 style={{
                   flex: 1,

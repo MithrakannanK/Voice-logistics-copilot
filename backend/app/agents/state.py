@@ -7,6 +7,7 @@ class CopilotState(TypedDict):
     driver_speed: float               # Current vehicle speed (km/h)
     current_lat: Optional[float]      # Current GPS latitude
     current_lng: Optional[float]      # Current GPS longitude
+    language: str                     # Language locale: en-IN, ta-IN (Tamil), hi-IN (Hindi), te-IN (Telugu), ml-IN (Malayalam)
     intent: Optional[str]             # Classified driver intent
     confidence: float                 # Intent recognition confidence
     plan: List[str]                   # Multi-agent action workflow execution plan

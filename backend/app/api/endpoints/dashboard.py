@@ -21,9 +21,11 @@ async def get_dashboard_stats():
         completed=completed,
         pending=pending,
         failed=failed,
-        todays_earnings=completed * 18.50,
+        todays_earnings=completed * 65.0, # ₹65 per delivered drop
+        currency="INR",
+        currency_symbol="₹",
         vehicle_battery=driver.battery_level,
         current_speed=driver.current_speed_kmph,
-        weather="Clear, 22°C (Wind: 8 km/h)",
+        weather="Clear, 28°C (AQI: Moderate)",
         active_order=active_order
     )
