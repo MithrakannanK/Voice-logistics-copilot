@@ -1,21 +1,29 @@
 from fastapi import APIRouter
 from app.repositories.order_repo import order_repo
-from app.models.domain import OrderStatus
+from app.models.domain import DashboardStats
 
 router = APIRouter()
 
-@router.get("/stats")
+@router.get("/stats", response_model=DashboardStats)
 async def get_dashboard_stats():
-    orders = list(order_repo.orders.values())
-    total = len(orders)
-    completed = sum(1 for o in orders if o.status == OrderStatus.DELIVERED)
-    pending = sum(1 for o in orders if o.status == OrderStatus.PENDING)
+    orders = order_repo.get_all_orders()
+    driver = order_repo.get_driver_profile("DRV-001")
     
-    return {
-        "total_deliveries": total,
-        "completed": completed,
-        "pending": pending,
-        "todays_earnings": completed * 15.0, # Mock earnings
-        "battery_level": "85%",
-        "weather": "Sunny, 24C"
-    }
+    total = len(orders)
+    completed = sum(1 for o in orders if o.status == "delivered")
+    pending = sum(1 for o in orders if o.status in ("pending", "in_transit"))
+    failed = sum(1 for o in orders if o.status == "failed")
+    active_order = order_repo.get_next_order()
+
+    return DashboardStats(
+        driver=driver,
+        total_assigned=total,
+        completed=completed,
+        pending=pending,
+        failed=failed,
+        todays_earnings=completed * 18.50,
+        vehicle_battery=driver.battery_level,
+        current_speed=driver.current_speed_kmph,
+        weather="Clear, 22°C (Wind: 8 km/h)",
+        active_order=active_order
+    )

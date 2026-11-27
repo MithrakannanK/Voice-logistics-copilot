@@ -1,0 +1,39 @@
+{
+  "expo": {
+    "name": "Delivery Copilot",
+    "slug": "delivery-copilot",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "backgroundColor": "#070B14"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#070B14"
+      },
+      "package": "com.deliverycopilot.app",
+      "permissions": [
+        "CAMERA",
+        "RECORD_AUDIO",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION"
+      ]
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow Delivery Copilot to scan parcel QR codes."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Allow Delivery Copilot to guide your route."
+        }
+      ]
+    ]
+  }
+}

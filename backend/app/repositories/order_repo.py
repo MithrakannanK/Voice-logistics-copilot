@@ -1,44 +1,152 @@
+import json
 from typing import List, Optional
-from app.models.domain import Order, OrderStatus
+from datetime import datetime
+from app.db.session import SessionLocal
+from app.models.orm_models import OrderModel, DriverModel, OrderStatusEnum, DeliveryLogModel
+from app.models.domain import Order, OrderStatus, DriverProfile
 
-# In-memory store for Phase 1 testing
-MOCK_ORDERS = [
-    Order(
-        id="ORD-001",
-        customer_name="Alice Smith",
-        customer_phone="+1234567890",
-        delivery_address="123 Main St, Springfield",
-        status=OrderStatus.PENDING,
-        items=["Pizza", "Coke"]
-    ),
-    Order(
-        id="ORD-002",
-        customer_name="Bob Jones",
-        customer_phone="+1987654321",
-        delivery_address="456 Elm St, Springfield",
-        status=OrderStatus.PENDING,
-        items=["Burger", "Fries"]
+def _orm_to_pydantic(orm: OrderModel) -> Order:
+    try:
+        items = json.loads(orm.items_json) if orm.items_json else []
+    except Exception:
+        items = []
+
+    return Order(
+        id=orm.id,
+        tracking_number=orm.tracking_number,
+        barcode_data=orm.barcode_data,
+        customer_name=orm.customer_name,
+        customer_phone=orm.customer_phone,
+        delivery_address=orm.delivery_address,
+        lat=orm.lat,
+        lng=orm.lng,
+        status=OrderStatus(orm.status.value if hasattr(orm.status, "value") else str(orm.status)),
+        items=items,
+        eta=orm.eta,
+        time_window=orm.time_window,
+        delivery_notes=orm.delivery_notes,
+        gate_code=orm.gate_code,
+        is_fragile=orm.is_fragile,
+        signature_required=orm.signature_required,
+        proof_of_delivery=orm.proof_of_delivery,
+        delivered_at=orm.delivered_at,
+        sequence_order=orm.sequence_order
     )
-]
 
 class OrderRepository:
-    def __init__(self):
-        self.orders = {order.id: order for order in MOCK_ORDERS}
-        
+    """SQLAlchemy-backed repository with robust transaction management."""
+
+    def get_all_orders(self) -> List[Order]:
+        db = SessionLocal()
+        try:
+            records = db.query(OrderModel).order_by(OrderModel.sequence_order.asc(), OrderModel.id.asc()).all()
+            return [_orm_to_pydantic(r) for r in records]
+        finally:
+            db.close()
+
     def get_all_pending(self) -> List[Order]:
-        return [o for o in self.orders.values() if o.status == OrderStatus.PENDING]
-        
+        db = SessionLocal()
+        try:
+            records = db.query(OrderModel).filter(
+                OrderModel.status.in_([OrderStatusEnum.PENDING, OrderStatusEnum.IN_TRANSIT])
+            ).order_by(OrderModel.sequence_order.asc(), OrderModel.id.asc()).all()
+            return [_orm_to_pydantic(r) for r in records]
+        finally:
+            db.close()
+
     def get_next_order(self) -> Optional[Order]:
         pending = self.get_all_pending()
         return pending[0] if pending else None
-        
-    def update_order_status(self, order_id: str, new_status: OrderStatus) -> Optional[Order]:
-        if order_id in self.orders:
-            self.orders[order_id].status = new_status
-            return self.orders[order_id]
-        return None
-        
+
     def get_order_by_id(self, order_id: str) -> Optional[Order]:
-        return self.orders.get(order_id)
+        db = SessionLocal()
+        try:
+            r = db.query(OrderModel).filter(OrderModel.id == order_id).first()
+            return _orm_to_pydantic(r) if r else None
+        finally:
+            db.close()
+
+    def get_order_by_barcode(self, barcode: str) -> Optional[Order]:
+        db = SessionLocal()
+        try:
+            r = db.query(OrderModel).filter(
+                (OrderModel.barcode_data == barcode) | (OrderModel.id == barcode) | (OrderModel.tracking_number == barcode)
+            ).first()
+            return _orm_to_pydantic(r) if r else None
+        finally:
+            db.close()
+
+    def update_order_status(self, order_id: str, new_status: str, proof: Optional[str] = None) -> Optional[Order]:
+        db = SessionLocal()
+        try:
+            r = db.query(OrderModel).filter(OrderModel.id == order_id).first()
+            if r:
+                r.status = OrderStatusEnum(new_status.lower())
+                if new_status.lower() == "delivered":
+                    r.delivered_at = datetime.utcnow()
+                    r.eta = "Delivered"
+                    if proof:
+                        r.proof_of_delivery = proof
+
+                # Log event
+                log = DeliveryLogModel(
+                    order_id=order_id,
+                    driver_id="DRV-001",
+                    event_type="STATUS_CHANGE",
+                    details=f"Status changed to {new_status}"
+                )
+                db.add(log)
+                db.commit()
+                db.refresh(r)
+                return _orm_to_pydantic(r)
+            return None
+        finally:
+            db.close()
+
+    def get_driver_profile(self, driver_id: str = "DRV-001") -> DriverProfile:
+        db = SessionLocal()
+        try:
+            driver = db.query(DriverModel).filter(DriverModel.id == driver_id).first()
+            if driver:
+                return DriverProfile(
+                    id=driver.id,
+                    name=driver.name,
+                    phone=driver.phone,
+                    email=driver.email,
+                    is_online=driver.is_online,
+                    vehicle_type=driver.vehicle_type,
+                    battery_level=driver.battery_level,
+                    current_lat=driver.current_lat,
+                    current_lng=driver.current_lng,
+                    current_speed_kmph=driver.current_speed_kmph,
+                    rating=driver.rating
+                )
+            return DriverProfile(
+                id="DRV-001",
+                name="Alex Mercer",
+                phone="+1 (555) 321-9876",
+                email="alex.mercer@deliverycopilot.io",
+                is_online=True,
+                vehicle_type="Rivian EDV-700",
+                battery_level="92%",
+                current_lat=39.7817,
+                current_lng=-89.6501,
+                current_speed_kmph=0.0,
+                rating=4.96
+            )
+        finally:
+            db.close()
+
+    def toggle_driver_status(self, driver_id: str = "DRV-001") -> bool:
+        db = SessionLocal()
+        try:
+            driver = db.query(DriverModel).filter(DriverModel.id == driver_id).first()
+            if driver:
+                driver.is_online = not driver.is_online
+                db.commit()
+                return driver.is_online
+            return True
+        finally:
+            db.close()
 
 order_repo = OrderRepository()
