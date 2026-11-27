@@ -7,7 +7,8 @@ import {
   VolumeX, 
   Sparkles,
   ShieldAlert,
-  Globe
+  Globe,
+  Navigation
 } from 'lucide-react';
 
 const API_BASE = 'http://127.0.0.1:8000/api/v1';
@@ -198,7 +199,7 @@ export default function VoiceAssistant({ currentSpeed = 0, onNavigate, onScan })
 
       speakText(reply, resLang);
 
-      if (data.action_type === 'START_NAV' && onNavigate) {
+      if ((data.action_type === 'START_NAV' || data.action_type === 'PROMPT_NAVIGATE') && onNavigate) {
         setTimeout(() => onNavigate(), 1200);
       } else if (data.action_type === 'SCAN_READY' && onScan) {
         setTimeout(() => onScan(), 1200);
@@ -520,10 +521,19 @@ export default function VoiceAssistant({ currentSpeed = 0, onNavigate, onScan })
 
                     {/* Action pill inside AI bubbles */}
                     {!isUser && m.actionType && m.actionType !== 'INFO' && (
-                      <div style={{ marginTop: '10px' }}>
+                      <div style={{ marginTop: '10px', display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
                         <span className="status-pill pill-delivered" style={{ fontSize: '11px', textTransform: 'none' }}>
                           <Sparkles size={12} /> Action: {m.actionType} · ₹ INR
                         </span>
+                        {(m.actionType === 'START_NAV' || m.actionType === 'PROMPT_NAVIGATE' || m.text?.includes('நேவிகேஷன்') || m.text?.includes('navigation')) && (
+                          <button
+                            onClick={() => onNavigate && onNavigate()}
+                            className="copilot-btn copilot-btn-cyan"
+                            style={{ padding: '6px 12px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                          >
+                            <Navigation size={14} /> Open Route Navigation (நேவிகேஷன் திரை)
+                          </button>
+                        )}
                       </div>
                     )}
                   </div>

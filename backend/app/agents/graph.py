@@ -123,17 +123,18 @@ def _classify_multilingual_intent(text: str) -> str:
     )):
         return "TRAFFIC_REROUTE"
 
+    # 4. Navigation & Routes
     if any(k in t for k in (
         # English
-        "navigate", "directions", "how do i get there", "start route", "gps", "map", "take me there",
+        "navigate", "navigation", "route", "route navigation", "directions", "how do i get there", "start route", "gps", "map", "take me there", "how to go", "where to go",
         # Tamil
-        "வழி காட்டு", "வழிகாட்டு", "மேப் போடு", "டைரக்ஷன்", "vali kaatu", "map podu", "direction sollu",
+        "வழி", "வழிகாட்டு", "வழி காட்டு", "வழிகாட்டுதல்", "ரூட்", "ரூட் நேவிகேஷன்", "நேவிகேஷன்", "மேப் போடு", "மேப் காட்டு", "மேப்", "டைரக்ஷன்", "திசை", "vali kaatu", "map podu", "direction sollu", "route", "navigation",
         # Hindi
-        "रास्ता दिखाओ", "नेविगेट करो", "मैप शुरू करो", "दिशाएं", "rasta dikhao", "navigate karo", "map shuru karo",
+        "रास्ता दिखाओ", "रास्ता", "रूट", "नेविगेशन", "नेविगेट करो", "मैप शुरू करो", "मैप", "दिशाएं", "rasta dikhao", "navigate karo", "map shuru karo",
         # Telugu
-        "దారి చూపించు", "రూట్ చూపించు", "నావిగేట్ చేయి", "daari chupinchu", "route chupinchu", "navigate chey",
+        "దారి చూపించు", "దారి", "రూట్", "నావిగేషన్", "రూట్ చూపించు", "నావిగేట్ చేయి", "మ్యాప్", "daari chupinchu", "route chupinchu", "navigate chey",
         # Malayalam
-        "വഴി കാണിക്കൂ", "റൂട്ട് കാണിക്കൂ", "നാവിഗേറ്റ് ചെയ്യൂ", "vazhi kaanikku", "route kaanikku"
+        "വഴി കാണിക്കൂ", "വഴി", "റൂട്ട്", "നാവിഗേഷൻ", "റൂട്ട് കാണിക്കൂ", "നാവിഗേറ്റ് ചെയ്യൂ", "മാപ്പ്", "vazhi kaanikku", "route kaanikku"
     )):
         return "NAVIGATE"
 
@@ -274,9 +275,10 @@ def planner_node(state: CopilotState):
         "SCAN_PARCEL": ["scanner_node"],
         "SAFETY_CHECK": ["safety_node"],
         "RAG_POLICY": ["rag_policy_node"],
-        "REPORTING": ["reporting_node"]
+        "REPORTING": ["reporting_node"],
+        "CONVERSATIONAL_QA": ["conversational_node"]
     }
-    plan = mapping.get(intent, ["reporting_node"])
+    plan = mapping.get(intent, ["conversational_node"])
     return {"plan": plan}
 
 def delivery_node(state: CopilotState):
@@ -566,12 +568,81 @@ def reporting_node(state: CopilotState):
         }
     }
 
+def conversational_node(state: CopilotState):
+    """
+    Intelligent Conversational Agent & General Q&A Handler.
+    Answers general driver questions, routing inquiries, policy SOPs, and help prompts.
+    """
+    transcription = state.get("transcription", "").strip()
+    t = transcription.lower()
+    lang = state.get("language", "en-IN")
+    order = state.get("current_order") or order_repo.get_next_order()
+
+    # 1. Navigation / Route related question
+    if any(w in t for w in ("route", "navigation", "nav", "map", "directions", "வழி", "ரூட்", "நேவிகேஷன்", "மேப்", "ராस्ता", "దారి", "റൂട്ട്")):
+        if order:
+            if lang == "ta-IN":
+                reply = f"நேவிகேஷன் வழித்தடம் தயாராக உள்ளது. அடுத்த வாடிக்கையாளர் {order.customer_name}, முகவரி: {order.delivery_address}. நேரம்: {order.eta}. நேவிகேஷன் திரை தொடங்குகிறது."
+            elif lang == "hi-IN":
+                reply = f"नेविगेशन रूट तैयार है. अगले ग्राहक {order.customer_name}, पता: {order.delivery_address}. समय: {order.eta}. नेविगेशन शुरू हो रहा है."
+            elif lang == "te-IN":
+                reply = f"నావిగేషన్ సిద్ధంగా ఉంది. తర్వాతి కస్టమర్ {order.customer_name}, చిరునామా: {order.delivery_address}. నావిగేషన్ ప్రారంభమవుతోంది."
+            elif lang == "ml-IN":
+                reply = f"നാവിഗേഷൻ തയ്യാറാണ്. അടുത്ത കസ്റ്റമർ {order.customer_name}, വിലാസം: {order.delivery_address}. നാവിഗേഷൻ സ്ക്രീൻ തുറക്കുന്നു."
+            else:
+                reply = f"Smart navigation is active for next stop: {order.customer_name} at {order.delivery_address}. Estimated arrival: {order.eta}. Starting navigation."
+            return {
+                "current_order": order,
+                "reply_text": reply,
+                "action_type": "START_NAV",
+                "data": {"order_id": order.id, "address": order.delivery_address, "lat": order.lat, "lng": order.lng}
+            }
+        else:
+            return {"reply_text": "அனைத்து டெலிவரிகளும் முடிந்துவிட்டன. புதிய ஆர்டர்கள் ஏதுமில்லை.", "action_type": "INFO"}
+
+    # 2. Check Delivery Policy RAG SOPs
+    policy_matches = rag_engine.search_policies(transcription, top_k=1)
+    if policy_matches and any(w in t for w in ("gate", "code", "door", "customer", "package", "damaged", "wait", "call", "கேட்", "கதவு", "பார்சல்", "போன்")):
+        top = policy_matches[0]
+        if lang == "ta-IN":
+            reply = f"நிறுவன விதிகளின்படி ({top['title']}): {top['content']}"
+        elif lang == "hi-IN":
+            reply = f"डिलीवरी पॉलिसी के अनुसार ({top['title']}): {top['content']}"
+        else:
+            reply = f"According to {top['title']}: {top['content']}"
+        return {"reply_text": reply, "action_type": "RAG_INFO", "data": {"policy": top}}
+
+    # 3. Next customer / delivery question
+    if any(w in t for w in ("who", "next", "customer", "அடுத்த", "யாரு", "கஸ்டமர்", "ஆர்டர்", "order", "stop")):
+        if order:
+            if lang == "ta-IN":
+                reply = f"உங்கள் அடுத்த டெலிவரி {order.customer_name}. முகவரி: {order.delivery_address}. நேரம் {order.eta}."
+            elif lang == "hi-IN":
+                reply = f"आपकी अगली डिलीवरी {order.customer_name} है. पता: {order.delivery_address}."
+            else:
+                reply = f"Your next delivery is for {order.customer_name} at {order.delivery_address}. ETA {order.eta}."
+            return {"current_order": order, "reply_text": reply, "action_type": "INFO"}
+
+    # 4. General Conversational / Greetings / Help
+    if lang == "ta-IN":
+        reply = "நான் உங்கள் டெலிவரி கோபைலட்! நீங்கள் 'அடுத்த டெலிவரி', 'ரூட் நேவிகேஷன்', 'கஸ்டமருக்கு கால் பண்ணு', 'பார்சல் ஸ்கேன் பண்ணு', அல்லது 'இன்றைய வருமானம்' என்று கேட்கலாம்."
+    elif lang == "hi-IN":
+        reply = "मैं आपका डिलीवरी कोपायलट हूँ! आप 'अगली डिलीवरी', 'रूट नेविगेशन', 'कस्टमर को कॉल करो', 'पार्सल स्कैन', या 'आज की कमाई' पूछ सकते हैं."
+    elif lang == "te-IN":
+        reply = "నేను మీ డెలివరీ కోపైలట్! మీరు 'తదుపరి డెలివరీ', 'రూట్ నావిగేషన్', 'కాల్ చేయి', లేదా 'సంపాదన' అని అడగవచ్చు."
+    elif lang == "ml-IN":
+        reply = "ഞാൻ നിങ്ങളുടെ ഡെലിവറി കോപൈലറ്റ്! 'അടുത്ത ഡെലിവറി', 'റൂട്ട് നാവിഗേഷൻ', 'കസ്റ്റമറെ വിളിക്കൂ' എന്ന് ചോദിക്കാം."
+    else:
+        reply = "I am your Delivery Copilot! You can ask for 'next delivery', 'route navigation', 'call customer', 'scan parcel', or 'today's earnings'."
+
+    return {"reply_text": reply, "action_type": "INFO"}
+
 def route_from_planner(state: CopilotState):
     plan = state.get("plan", [])
     if plan and plan[0] in {"delivery_node", "navigation_node", "communication_node", 
-                            "scanner_node", "safety_node", "rag_policy_node", "reporting_node"}:
+                            "scanner_node", "safety_node", "rag_policy_node", "reporting_node", "conversational_node"}:
         return plan[0]
-    return "reporting_node"
+    return "conversational_node"
 
 # Build LangGraph
 graph = StateGraph(CopilotState)
@@ -584,6 +655,7 @@ graph.add_node("scanner_node", scanner_node)
 graph.add_node("safety_node", safety_node)
 graph.add_node("rag_policy_node", rag_policy_node)
 graph.add_node("reporting_node", reporting_node)
+graph.add_node("conversational_node", conversational_node)
 
 graph.set_entry_point("intent_node")
 graph.add_edge("intent_node", "planner_node")
@@ -595,5 +667,6 @@ graph.add_edge("scanner_node", END)
 graph.add_edge("safety_node", END)
 graph.add_edge("rag_policy_node", END)
 graph.add_edge("reporting_node", END)
+graph.add_edge("conversational_node", END)
 
 copilot_graph = graph.compile()
