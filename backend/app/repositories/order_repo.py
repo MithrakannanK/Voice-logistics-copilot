@@ -7,7 +7,13 @@ from app.models.domain import Order, OrderStatus, DriverProfile
 
 def _orm_to_pydantic(orm: OrderModel) -> Order:
     try:
-        items = json.loads(orm.items_json) if orm.items_json else []
+        raw_items = json.loads(orm.items_json) if orm.items_json else []
+        items = []
+        for it in raw_items:
+            if isinstance(it, dict):
+                items.append(it.get("name", str(it)))
+            else:
+                items.append(str(it))
     except Exception:
         items = []
 

@@ -166,6 +166,12 @@ def _classify_multilingual_intent(text: str) -> str:
     )):
         return "NEXT_DELIVERY"
 
+    if ("அடுத்த" in t and ("டெலிவரி" in t or "ஆர்டர்" in t or "ஸ்டாப்" in t or "கஸ்டமர்" in t or "யாரு" in t or "என்ன" in t or "டின்னடா" in t)) \
+       or ("adutha" in t and ("delivery" in t or "order" in t or "stop" in t or "customer" in t)) \
+       or ("agla" in t and ("delivery" in t or "order" in t or "stop" in t or "customer" in t)) \
+       or ("next" in t and ("delivery" in t or "order" in t or "stop" in t or "customer" in t or "parcel" in t)):
+        return "NEXT_DELIVERY"
+
     if any(k in t for k in (
         # English
         "repeat", "what was the address", "customer name", "gate code", "notes",

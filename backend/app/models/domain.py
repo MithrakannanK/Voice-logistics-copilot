@@ -20,7 +20,7 @@ class Order(BaseModel):
     lat: float = 39.7817
     lng: float = -89.6501
     status: OrderStatus
-    items: List[str]
+    items: List[Any] = []
     eta: Optional[str] = "15 mins"
     time_window: Optional[str] = "09:30 - 11:00"
     delivery_notes: Optional[str] = None
