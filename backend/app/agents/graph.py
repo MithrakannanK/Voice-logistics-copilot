@@ -5,6 +5,7 @@ from app.agents.prompts import INTENT_AGENT_PROMPT
 from app.repositories.order_repo import order_repo
 from app.core.config import settings
 from app.core.rag_engine import rag_engine
+from app.core.driver_copilot_ai import driver_copilot_ai
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.messages import HumanMessage, SystemMessage
 
@@ -290,18 +291,38 @@ def delivery_node(state: CopilotState):
     if intent in {"NEXT_DELIVERY", "START_DELIVERIES"}:
         if order:
             gate_code = order.gate_code or "None"
+            items_str = ", ".join(order.items[:2]) if order.items else "பார்சல்"
+            val_inr = order.total_amount_inr or 1200.0
+            cod_str_ta = f" (COD ரொக்கம்: ₹{order.cod_amount_to_collect:.0f})" if order.payment_type == "COD" else " (Prepaid)"
+            cod_str_hi = f" (सीओडी कैश: ₹{order.cod_amount_to_collect:.0f})" if order.payment_type == "COD" else " (प्रीपेड)"
+            cod_str_en = f" (COD Collect: ₹{order.cod_amount_to_collect:.0f})" if order.payment_type == "COD" else " (Prepaid)"
             
             if lang == "ta-IN":
-                reply = f"உங்கள் அடுத்த டெலிவரி {order.customer_name}. முகவரி: {order.delivery_address}. சேரும் நேரம் {order.eta}. கேட் கோடு: {gate_code}. நேவிகேஷன் தொடங்கவா?"
+                reply = (
+                    f"அடுத்த டெலிவரி: {order.customer_name}. பொருள்: {items_str} [மதிப்பு: ₹{val_inr:.0f}{cod_str_ta}]. "
+                    f"முகவரி: {order.delivery_address}. நேரம் {order.eta}. கேட் கோடு: {gate_code}. நேவிகேஷன் தொடங்கவா?"
+                )
             elif lang == "hi-IN":
-                reply = f"आपकी अगली डिलीवरी {order.customer_name} की है. पता: {order.delivery_address}. पहुंचने का समय {order.eta}. गेट कोड: {gate_code}. क्या नेविगेशन शुरू करें?"
+                reply = (
+                    f"अगली डिलीवरी: {order.customer_name}. सामान: {items_str} [मूल्य: ₹{val_inr:.0f}{cod_str_hi}]. "
+                    f"पता: {order.delivery_address}. समय {order.eta}. गेट कोड: {gate_code}. क्या नेविगेशन शुरू करें?"
+                )
             elif lang == "te-IN":
-                reply = f"మీ తదుపరి డెలివరీ {order.customer_name}. చిరునామా: {order.delivery_address}. చేరుకోవడానికి సమయం {order.eta}. గేట్ కోడ్: {gate_code}. నావిగేషన్ ప్రారంభించాలా?"
+                reply = (
+                    f"తదుపరి డెలివరీ: {order.customer_name}. వస్తువులు: {items_str} (₹{val_inr:.0f}). "
+                    f"చిరునామా: {order.delivery_address}. సమయం {order.eta}. నావిగేషన్ ప్రారంభించాలా?"
+                )
             elif lang == "ml-IN":
-                reply = f"നിങ്ങളുടെ അടുത്ത ഡെലിവറി {order.customer_name}. വിലാസം: {order.delivery_address}. സമയം {order.eta}. ഗേറ്റ് കോഡ്: {gate_code}. നാവിഗേഷൻ തുടങ്ങണമോ?"
+                reply = (
+                    f"അടുത്ത ഡെലിവറി: {order.customer_name}. സാധനങ്ങൾ: {items_str} (₹{val_inr:.0f}). "
+                    f"വിലാസം: {order.delivery_address}. സമയം {order.eta}. നാവിഗേഷൻ തുടങ്ങണമോ?"
+                )
             else:
-                gate_str = f" Gate code is {order.gate_code}." if order.gate_code else ""
-                reply = f"Your next stop is {order.customer_name} at {order.delivery_address}. ETA is {order.eta}.{gate_str} Ready to start navigation?"
+                gate_str = f" Gate code: {order.gate_code}." if order.gate_code else ""
+                reply = (
+                    f"Next delivery: {order.customer_name}. Parcel: {items_str} [Value: ₹{val_inr:.0f}{cod_str_en}]. "
+                    f"Address: {order.delivery_address}. ETA {order.eta}.{gate_str} Ready to navigate?"
+                )
 
             return {
                 "current_order": order,
@@ -571,71 +592,20 @@ def reporting_node(state: CopilotState):
 def conversational_node(state: CopilotState):
     """
     Intelligent Conversational Agent & General Q&A Handler.
-    Answers general driver questions, routing inquiries, policy SOPs, and help prompts.
+    Powered by DriverCopilotAIEngine: has complete, real-time knowledge of all
+    daily deliveries, package contents, product prices in INR, COD duties, and routes.
     """
     transcription = state.get("transcription", "").strip()
-    t = transcription.lower()
     lang = state.get("language", "en-IN")
+    ai_result = driver_copilot_ai.answer_driver_query(transcription, language=lang)
     order = state.get("current_order") or order_repo.get_next_order()
 
-    # 1. Navigation / Route related question
-    if any(w in t for w in ("route", "navigation", "nav", "map", "directions", "வழி", "ரூட்", "நேவிகேஷன்", "மேப்", "ராस्ता", "దారి", "റൂട്ട്")):
-        if order:
-            if lang == "ta-IN":
-                reply = f"நேவிகேஷன் வழித்தடம் தயாராக உள்ளது. அடுத்த வாடிக்கையாளர் {order.customer_name}, முகவரி: {order.delivery_address}. நேரம்: {order.eta}. நேவிகேஷன் திரை தொடங்குகிறது."
-            elif lang == "hi-IN":
-                reply = f"नेविगेशन रूट तैयार है. अगले ग्राहक {order.customer_name}, पता: {order.delivery_address}. समय: {order.eta}. नेविगेशन शुरू हो रहा है."
-            elif lang == "te-IN":
-                reply = f"నావిగేషన్ సిద్ధంగా ఉంది. తర్వాతి కస్టమర్ {order.customer_name}, చిరునామా: {order.delivery_address}. నావిగేషన్ ప్రారంభమవుతోంది."
-            elif lang == "ml-IN":
-                reply = f"നാവിഗേഷൻ തയ്യാറാണ്. അടുത്ത കസ്റ്റമർ {order.customer_name}, വിലാസം: {order.delivery_address}. നാവിഗേഷൻ സ്ക്രീൻ തുറക്കുന്നു."
-            else:
-                reply = f"Smart navigation is active for next stop: {order.customer_name} at {order.delivery_address}. Estimated arrival: {order.eta}. Starting navigation."
-            return {
-                "current_order": order,
-                "reply_text": reply,
-                "action_type": "START_NAV",
-                "data": {"order_id": order.id, "address": order.delivery_address, "lat": order.lat, "lng": order.lng}
-            }
-        else:
-            return {"reply_text": "அனைத்து டெலிவரிகளும் முடிந்துவிட்டன. புதிய ஆர்டர்கள் ஏதுமில்லை.", "action_type": "INFO"}
-
-    # 2. Check Delivery Policy RAG SOPs
-    policy_matches = rag_engine.search_policies(transcription, top_k=1)
-    if policy_matches and any(w in t for w in ("gate", "code", "door", "customer", "package", "damaged", "wait", "call", "கேட்", "கதவு", "பார்சல்", "போன்")):
-        top = policy_matches[0]
-        if lang == "ta-IN":
-            reply = f"நிறுவன விதிகளின்படி ({top['title']}): {top['content']}"
-        elif lang == "hi-IN":
-            reply = f"डिलीवरी पॉलिसी के अनुसार ({top['title']}): {top['content']}"
-        else:
-            reply = f"According to {top['title']}: {top['content']}"
-        return {"reply_text": reply, "action_type": "RAG_INFO", "data": {"policy": top}}
-
-    # 3. Next customer / delivery question
-    if any(w in t for w in ("who", "next", "customer", "அடுத்த", "யாரு", "கஸ்டமர்", "ஆர்டர்", "order", "stop")):
-        if order:
-            if lang == "ta-IN":
-                reply = f"உங்கள் அடுத்த டெலிவரி {order.customer_name}. முகவரி: {order.delivery_address}. நேரம் {order.eta}."
-            elif lang == "hi-IN":
-                reply = f"आपकी अगली डिलीवरी {order.customer_name} है. पता: {order.delivery_address}."
-            else:
-                reply = f"Your next delivery is for {order.customer_name} at {order.delivery_address}. ETA {order.eta}."
-            return {"current_order": order, "reply_text": reply, "action_type": "INFO"}
-
-    # 4. General Conversational / Greetings / Help
-    if lang == "ta-IN":
-        reply = "நான் உங்கள் டெலிவரி கோபைலட்! நீங்கள் 'அடுத்த டெலிவரி', 'ரூட் நேவிகேஷன்', 'கஸ்டமருக்கு கால் பண்ணு', 'பார்சல் ஸ்கேன் பண்ணு', அல்லது 'இன்றைய வருமானம்' என்று கேட்கலாம்."
-    elif lang == "hi-IN":
-        reply = "मैं आपका डिलीवरी कोपायलट हूँ! आप 'अगली डिलीवरी', 'रूट नेविगेशन', 'कस्टमर को कॉल करो', 'पार्सल स्कैन', या 'आज की कमाई' पूछ सकते हैं."
-    elif lang == "te-IN":
-        reply = "నేను మీ డెలివరీ కోపైలట్! మీరు 'తదుపరి డెలివరీ', 'రూట్ నావిగేషన్', 'కాల్ చేయి', లేదా 'సంపాదన' అని అడగవచ్చు."
-    elif lang == "ml-IN":
-        reply = "ഞാൻ നിങ്ങളുടെ ഡെലിവറി കോപൈലറ്റ്! 'അടുത്ത ഡെലിവറി', 'റൂട്ട് നാവിഗേഷൻ', 'കസ്റ്റമറെ വിളിക്കൂ' എന്ന് ചോദിക്കാം."
-    else:
-        reply = "I am your Delivery Copilot! You can ask for 'next delivery', 'route navigation', 'call customer', 'scan parcel', or 'today's earnings'."
-
-    return {"reply_text": reply, "action_type": "INFO"}
+    return {
+        "current_order": order,
+        "reply_text": ai_result.get("reply_text"),
+        "action_type": ai_result.get("action_type", "INFO"),
+        "data": ai_result.get("data")
+    }
 
 def route_from_planner(state: CopilotState):
     plan = state.get("plan", [])

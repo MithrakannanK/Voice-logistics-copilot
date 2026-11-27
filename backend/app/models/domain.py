@@ -31,6 +31,10 @@ class Order(BaseModel):
     delivered_at: Optional[datetime] = None
     sequence_order: int = 1
     payout_inr: float = 65.0 # Indian Rupees payout per drop
+    total_amount_inr: float = 0.0
+    payment_type: str = "PREPAID" # PREPAID or COD
+    cod_amount_to_collect: float = 0.0
+    items_detail: List[Dict[str, Any]] = []
 
     class Config:
         from_attributes = True

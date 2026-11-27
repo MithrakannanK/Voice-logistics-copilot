@@ -9,13 +9,46 @@ def _orm_to_pydantic(orm: OrderModel) -> Order:
     try:
         raw_items = json.loads(orm.items_json) if orm.items_json else []
         items = []
+        items_detail = []
+        total_val = 0.0
+
         for it in raw_items:
             if isinstance(it, dict):
-                items.append(it.get("name", str(it)))
+                name = it.get("name", "Package Item")
+                qty = it.get("qty", 1)
+                price = float(it.get("price_inr", 999.0))
+                items.append(name)
+                items_detail.append({"name": name, "qty": qty, "price_inr": price, "sku": it.get("sku", "SKU-GEN")})
+                total_val += qty * price
             else:
-                items.append(str(it))
+                name = str(it)
+                # Assigned realistic market prices in INR for demo items
+                price_map = {
+                    "Espresso Machine": 4500.0,
+                    "Gourmet Coffee Beans": 850.0,
+                    "Noise Cancelling Headphones": 24999.0,
+                    "USB-C Hub": 2499.0,
+                    "Organic Produce Box": 1250.0,
+                    "Artisan Sourdough": 350.0,
+                    "Mechanical Keyboard": 7800.0,
+                    "Monitor Arm Mount": 3200.0,
+                    "Smart Home Thermostat": 18500.0,
+                    "High Voltage Battery Pack": 35000.0
+                }
+                price = price_map.get(name, 1200.0)
+                items.append(name)
+                items_detail.append({"name": name, "qty": 1, "price_inr": price, "sku": "SKU-GEN"})
+                total_val += price
     except Exception:
         items = []
+        items_detail = []
+        total_val = 0.0
+
+    # Determine payment mode (COD vs PREPAID)
+    notes_lower = (orm.delivery_notes or "").lower()
+    is_cod = ("cod" in notes_lower or "cash" in notes_lower or orm.id in ("ORD-002", "ORD-004", "ORD-CHN-001", "ORD-CHN-003"))
+    payment_type = "COD" if is_cod else "PREPAID"
+    cod_to_collect = total_val if payment_type == "COD" and orm.status != OrderStatusEnum.DELIVERED else 0.0
 
     return Order(
         id=orm.id,
@@ -36,7 +69,12 @@ def _orm_to_pydantic(orm: OrderModel) -> Order:
         signature_required=orm.signature_required,
         proof_of_delivery=orm.proof_of_delivery,
         delivered_at=orm.delivered_at,
-        sequence_order=orm.sequence_order
+        sequence_order=orm.sequence_order,
+        payout_inr=65.0,
+        total_amount_inr=round(total_val, 2),
+        payment_type=payment_type,
+        cod_amount_to_collect=round(cod_to_collect, 2),
+        items_detail=items_detail
     )
 
 class OrderRepository:

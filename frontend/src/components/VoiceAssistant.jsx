@@ -24,11 +24,12 @@ const LANGUAGES = [
 
 const MULTILINGUAL_COMMANDS = {
   'en-IN': [
-    "Hey Copilot, start my deliveries.",
-    "Show my next delivery.",
+    "How many deliveries am I going to do today?",
+    "What product is in this parcel and how much amount?",
+    "Is this order cash on delivery or prepaid?",
+    "What are all the products in my vehicle?",
+    "Show route navigation",
     "Where is my next customer?",
-    "Navigate to this location.",
-    "There is heavy traffic. Change my route.",
     "Call the customer.",
     "The customer is not answering.",
     "Order delivered successfully.",
@@ -36,24 +37,28 @@ const MULTILINGUAL_COMMANDS = {
     "What is my total earnings today in rupees?"
   ],
   'ta-IN': [
+    "இன்னைக்கு எத்தனை டெலிவரி பண்ணனும்?",
+    "அடுத்த பார்சல்ல என்ன பொருள் இருக்கு விலை எவ்வளவு?",
+    "கஸ்டமர்கிட்ட பணம் வாங்கணுமா (COD)?",
+    "வண்டியில என்னென்ன பொருட்கள் இருக்கு?",
+    "உடையக்கூடிய பொருள் எதாவது இருக்கா?",
+    "ரூட் நேவிகேஷன் காட்டு",
     "அடுத்த டெலிவரி காட்டு",
     "கஸ்டமருக்கு கால் பண்ணு",
     "டெலிவரி முடிஞ்சுது",
     "இன்றைய வருமானம் எவ்வளவு ரூபாய்?",
-    "ட்ராபிக் அதிகமா இருக்கு, வேற வழி காட்டு",
-    "பார்சல் ஸ்கேன் பண்ணு",
-    "கஸ்டமர் போன் எடுக்கல",
-    "கேட் கோடு என்ன?"
+    "பார்சல் ஸ்கேன் பண்ணு"
   ],
   'hi-IN': [
+    "आज मुझे कितनी डिलीवरी करनी है?",
+    "पार्सल में क्या सामान है और कीमत कितनी है?",
+    "क्या यह कैश ऑन डिलीवरी (COD) है या प्रीपेड?",
+    "गाड़ी में कुल कितना सामान है?",
+    "रूट नेविगेशन दिखाओ",
     "अगली डिलीवरी दिखाओ",
     "कस्टमर को कॉल करो",
     "डिलीवरी पूरी हो गई",
-    "आज की कुल कमाई कितने रुपये है?",
-    "भारी ट्रैफिक है, दूसरा रास्ता बताओ",
-    "पार्सल स्कैन करो",
-    "कस्टमर फोन नहीं उठा रहा",
-    "गेट कोड क्या है?"
+    "आज की कुल कमाई कितने रुपये है?"
   ],
   'te-IN': [
     "తదుపరి డెలివరీ చూపించు",
